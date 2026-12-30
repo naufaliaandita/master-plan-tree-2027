@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MASTER PLAN 2027 — Pohon Malam Bercahaya</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100%;
+            background-color: #02060c;
+            color: #f1f5f9;
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Langit malam gelap ke biru laut dalam */
+        .night-sky-bg {
+            background: radial-gradient(circle at 50% 42%, rgba(14, 116, 144, 0.22) 0%, rgba(6, 20, 32, 0.96) 52%, #02060c 100%);
+        }
+
+        /* Glassmorphism tombol & header */
+        .glass {
+            background: rgba(6, 18, 30, 0.68);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(125, 211, 252, 0.2);
+        }
+
+        /* Efek kelap-kelip bintang */
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; transform: scale(0.85); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+        .star {
+            position: absolute;
+            border-radius: 9999px;
+            background: #e0f2fe;
+            animation: twinkle var(--dur, 4s) ease-in-out infinite;
+            animation-delay: var(--delay, 0s);
+        }
+
+        /* Efek kilau daun pohon */
+        @keyframes leafGlow {
+            0%, 100% { opacity: 0.72; }
+            50% { opacity: 1; }
+        }
+        .tree-glow-pulse {
+            animation: leafGlow 4.5s ease-in-out infinite;
+        }
+
+        /* Judul utama glowing */
+        .title-glow {
+            text-shadow: 0 0 22px rgba(56, 189, 248, 0.55), 0 0 48px rgba(103, 232, 249, 0.28);
+        }
+
+        /* Wrapper background yang melakukan kamera zoom-in & pan (GPU-accelerated) */
+        #bg-camera-rig {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            transform-origin: center center;
+            transform: scale(1) translateZ(0);
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.55s ease;
+            will-change: transform, filter;
+        }
+        #bg-camera-rig.zoomed {
+            filter: blur(1.5px) brightness(0.72);
+        }
+
+        /* Layer Mood Tint Overlay dinamis saat masuk cabang */
+        #mood-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.55s ease, background 0.55s ease;
+        }
+        #mood-overlay.active {
+            opacity: 1;
+        }
+
+        /* Transisi pin cabang tingkat 1 */
+        .branch-pin {
+            position: absolute;
+            transform: translate(-50%, -50%) scale(1) translateZ(0);
+            opacity: 1;
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease, box-shadow 0.35s ease;
+            touch-action: manipulation;
+        }
+        .branch-pin.hidden-pin {
+            transform: translate(-50%, -50%) scale(0.55) translateZ(0);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .branch-pin:active {
+            transform: translate(-50%, -50%) scale(0.94) translateZ(0);
+        }
+
+        /* Animasi goyang lembut lentera: MULAI DARI 0deg agar tidak pernah lompat di awal */
+        @keyframes lanternSway {
+            0%   { transform: rotate(0deg) translateZ(0); }
+            25%  { transform: rotate(2.5deg) translateZ(0); }
+            75%  { transform: rotate(-2.5deg) translateZ(0); }
+            100% { transform: rotate(0deg) translateZ(0); }
+        }
+
+        /* Wadah LUAR: khusus untuk posisi, fade, dan scale masuk serentak (GPU layer terpisah) */
+        .lantern-mount {
+            position: absolute;
+            top: 0;
+            transform-origin: top center;
+            transform: translateX(-50%) scale(0.88) translateZ(0);
+            opacity: 0;
+            pointer-events: none;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            will-change: transform, opacity;
+            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+        }
+        .lantern-mount.visible {
+            transform: translateX(-50%) scale(1) translateZ(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Wadah DALAM: khusus untuk animasi goyang tali (ditahan 0.6s sampai zoom-in selesai) */
+        .lantern-sway {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transform-origin: top center;
+            transform: rotate(0deg) translateZ(0);
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            will-change: transform;
+            cursor: pointer;
+            background: transparent;
+            border: none;
+            padding: 0;
+            touch-action: manipulation;
+        }
+        .lantern-mount.visible .lantern-sway {
+            animation: lanternSway var(--sway-dur, 6s) ease-in-out infinite;
+            animation-delay: calc(0.6s + var(--sway-delay, 0s));
+        }
+        .lantern-sway:active .orb-circle {
+            transform: scale(0.92);
+        }
+
+        .lantern-string {
+            width: 1.5px;
+            background: linear-gradient(to bottom, rgba(148, 163, 184, 0.08), var(--string-color, rgba(148, 163, 184, 0.45)));
+            transition: background 0.4s ease, box-shadow 0.4s ease;
+        }
+        .orb-circle {
+            transition: transform 0.25s ease, box-shadow 0.4s ease, filter 0.35s ease, border-color 0.35s ease;
+        }
+
+        /* Status Bola Foto: Tercapai (Glow RGB lembut) */
+        @keyframes orbHalo {
+            0%, 100% { box-shadow: 0 0 18px var(--orb-color), 0 0 34px var(--orb-color-soft); }
+            50% { box-shadow: 0 0 26px var(--orb-color), 0 0 48px var(--orb-color-soft); }
+        }
+        .orb-completed {
+            animation: orbHalo 3.2s ease-in-out infinite;
+        }
+
+        /* Label judul singkat di bawah setiap bola impian */
+        .orb-label-pill {
+            margin-top: 5px;
+            max-width: 92px;
+            padding: 2px 7px;
+            border-radius: 9999px;
+            background: rgba(2, 6, 12, 0.78);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            font-size: 10px;
+            line-height: 1.25;
+            font-weight: 600;
+            color: #e2e8f0;
+            text-align: center;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            word-break: break-word;
+        }
+
+        /* Bottom Sheet & Desktop Modal transition */
+        .sheet-closed {
+            transform: translate3d(0, 100%, 0);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .sheet-open {
+            transform: translate3d(0, 0, 0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+        @media (min-width: 768px) {
+            .sheet-closed {
+                transform: translate3d(-50%, -44%, 0) scale(0.95);
+                opacity: 0;
+            }
+            .sheet-open {
+                transform: translate3d(-50%, -50%, 0) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .pb-safe {
+            padding-bottom: max(1rem, env(safe-area-inset-bottom));
+        }
+
+        .pt-safe {
+            padding-top: max(0.875rem, env(safe-area-inset-top));
+        }
+
+        /* Scrollbar halus */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 9999px; }
+    </style>
+</head>
+<body class="night-sky-bg min-h-screen min-h-[100dvh] flex items-center justify-center">
+
+    <!-- ==================== STAGE UTAMA (9:16 FRIENDLY & DESKTOP CENTERED) ==================== -->
+    <div id="app-stage" class="relative w-full min-h-screen min-h-[100dvh] md:max-w-[520px] md:h-screen mx-auto overflow-hidden flex flex-col justify-between shadow-[0_0_80px_rgba(2,6,12,0.9)] bg-[#02060c]">
+        <!-- KAMERA ZOOM-IN RIG: membungkus background kustom dan background pohon bawaan -->
+        <div id="bg-camera-rig">
+            <div id="custom-bg-layer" class="hidden absolute inset-0 z-0 bg-cover bg-center bg-no-repeat">
+                <div class="absolute inset-0 bg-gradient-to-b from-[#02060c]/65 via-transparent to-[#02060c]/55"></div>
+            </div>
+
+            <!-- 2. LAYER DEFAULT: LANGIT MALAM + BINTANG + SILUET SVG POHON CAHAYA CYAN + PANTULAN AIR -->
+            <div id="default-tree-bg" class="absolute inset-0 z-0 pointer-events-none night-sky-bg">
+                <!-- Bintang kelap-kelip dihasilkan lewat JS -->
+                <div id="stars-container" class="absolute inset-0 overflow-hidden"></div>
+
+                <!-- Siluet SVG Pohon Malam Bercahaya & Pantulan Air (diangkat ke tengah agar simetris & proporsional) -->
+                <svg viewBox="0 0 400 720" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+                    <defs>
+                        <filter id="cyan-glow" x="-40%" y="-40%" width="180%" height="180%">
+                            <feGaussianBlur stdDeviation="7" result="blur1" />
+                            <feGaussianBlur stdDeviation="16" result="blur2" />
+                            <feMerge>
+                                <feMergeNode in="blur2" />
+                                <feMergeNode in="blur1" />
+                                <feMergeNode in="SourceGraphic" />
+                            </feMerge>
+                        </filter>
+                        <filter id="soft-blur" x="-30%" y="-30%" width="160%" height="160%">
+                            <feGaussianBlur stdDeviation="12" />
+                        </filter>
+                        <radialGradient id="canopy-halo" cx="50%" cy="40%" r="36%">
+                            <stop offset="0%" stop-color="#67e8f9" stop-opacity="0.34" />
+                            <stop offset="45%" stop-color="#38bdf8" stop-opacity="0.14" />
+                            <stop offset="100%" stop-color="#02060c" stop-opacity="0" />
+                        </radialGradient>
+                        <linearGradient id="water-grad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#061826" stop-opacity="0.92" />
+                            <stop offset="35%" stop-color="#04101c" stop-opacity="0.97" />
+                            <stop offset="100%" stop-color="#02060c" stop-opacity="1" />
+                        </linearGradient>
+                        <linearGradient id="island-grad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45" />
+                            <stop offset="35%" stop-color="#0c2438" />
+                            <stop offset="100%" stop-color="#04101a" />
+                        </linearGradient>
+                    </defs>
+
+                    <!-- Grup pohon diangkat ke atas (-36px) agar kanopi tepat di tengah vertikal layar -->
+                    <!-- Grup pohon disesuaikan agar bayangan air hanya ~18%-22% bawah layar dan kanopi lebih lega -->
+                    <g transform="translate(0, 18)">
+                        <!-- Halo Cahaya di belakang kanopi -->
+                        <circle cx="200" cy="308" r="160" fill="url(#canopy-halo)" class="tree-glow-pulse" />
+
+                        <!-- Perbukitan jauh samar -->
+                        <path d="M 0 520 Q 65 504 125 520 Q 200 528 275 517 Q 340 504 400 520 L 400 540 L 0 540 Z" fill="#04111d" opacity="0.8" />
+
+                        <!-- Permukaan Air di bawah (diringkas ~18%-22% bagian bawah layar) -->
+                        <rect x="0" y="532" width="400" height="160" fill="url(#water-grad)" />
+
+                        <!-- Pantulan cahaya pohon di air -->
+                        <g opacity="0.38" filter="url(#soft-blur)">
+                            <ellipse cx="200" cy="568" rx="72" ry="20" fill="#38bdf8" opacity="0.35" />
+                            <ellipse cx="200" cy="602" rx="42" ry="22" fill="#67e8f9" opacity="0.22" />
+                            <rect x="196" y="534" width="8" height="82" fill="#38bdf8" opacity="0.3" />
+                        </g>
+
+                        <!-- Garis riak air berkilau -->
+                        <g stroke="#bae6fd" stroke-linecap="round" opacity="0.35">
+                            <line x1="110" y1="546" x2="290" y2="546" stroke-width="1.2" opacity="0.4" />
+                            <line x1="75" y1="560" x2="325" y2="560" stroke-width="0.9" stroke-dasharray="4 10" />
+                            <line x1="130" y1="578" x2="270" y2="578" stroke-width="1" stroke-dasharray="8 14" />
+                            <line x1="155" y1="598" x2="245" y2="598" stroke-width="1.2" stroke-dasharray="6 18" />
+                        </g>
+
+                        <!-- Pantulan titik-titik cahaya di air -->
+                        <g fill="#e0f2fe" class="tree-glow-pulse">
+                            <circle cx="198" cy="554" r="2.0" opacity="0.7" />
+                            <circle cx="206" cy="574" r="2.4" opacity="0.8" />
+                            <circle cx="192" cy="598" r="2.6" opacity="0.65" />
+                            <circle cx="212" cy="618" r="2.1" opacity="0.55" />
+                            <circle cx="145" cy="566" r="1.4" opacity="0.45" />
+                            <circle cx="260" cy="562" r="1.5" opacity="0.5" />
+                        </g>
+
+                        <!-- Pulau Kecil Bercahaya tempat pohon berdiri -->
+                        <path d="M 65 536 Q 130 500 200 500 Q 270 500 335 536 Z" fill="url(#island-grad)" />
+                        <path d="M 95 524 Q 155 498 200 498 Q 245 498 305 524" fill="none" stroke="#67e8f9" stroke-width="1.8" opacity="0.65" filter="url(#cyan-glow)" />
+
+                        <!-- Batang & Dahan Pohon Utama -->
+                        <g stroke="#081a28" stroke-linecap="round" fill="none">
+                            <path d="M 200 506 C 198 445 202 396 198 355" stroke="#38bdf8" stroke-width="11" opacity="0.22" filter="url(#cyan-glow)" />
+                            <path d="M 200 508 C 198 445 202 398 197 350" stroke="#06131f" stroke-width="10" />
+                            <path d="M 192 508 Q 200 490 208 508" fill="#06131f" stroke="none" />
+                            <path d="M 198 408 C 175 382 150 368 118 354" stroke="#0a1f30" stroke-width="5" />
+                            <path d="M 176 382 C 155 352 134 336 106 318" stroke="#0a1f30" stroke-width="3.5" />
+                            <path d="M 198 374 C 180 338 162 312 144 275" stroke="#0a1f30" stroke-width="4" />
+                            <path d="M 162 325 C 142 308 122 304 102 296" stroke="#0a1f30" stroke-width="2.5" />
+                            <path d="M 200 404 C 224 378 250 364 284 352" stroke="#0a1f30" stroke-width="5" />
+                            <path d="M 222 378 C 244 348 268 332 296 316" stroke="#0a1f30" stroke-width="3.5" />
+                            <path d="M 199 370 C 218 336 238 310 258 274" stroke="#0a1f30" stroke-width="4" />
+                            <path d="M 240 324 C 260 308 282 302 300 294" stroke="#0a1f30" stroke-width="2.5" />
+                            <path d="M 198 355 C 194 316 196 286 200 245" stroke="#0a1f30" stroke-width="4.2" />
+                            <path d="M 196 298 C 180 278 168 262 158 238" stroke="#0a1f30" stroke-width="2.8" />
+                            <path d="M 198 294 C 216 274 232 260 242 236" stroke="#0a1f30" stroke-width="2.8" />
+                        </g>
+
+                        <!-- Kanopi Daun Bercahaya Cyan -->
+                        <g id="tree-canopy-dots" class="tree-glow-pulse"></g>
+                    </g>
+                </svg>
+            </div>
+        </div>
+
+        <!-- MOOD TINT OVERLAY (berubah mengikuti warna cabang saat mode fokus) -->
+        <div id="mood-overlay"></div>
+
+        <!-- 3. HEADER ATAS: TOMBOL UTILITAS KECIL + JUDUL + PROGRES TOTAL -->
+        <header class="relative z-30 px-4 pt-safe pb-1 flex flex-col items-center">
+            <!-- Baris Ikon Kecil di Pojok Atas -->
+            <div class="w-full flex items-center justify-between mb-1">
+                <!-- Kiri: Tombol Kembali (muncul saat Mode Fokus) atau Ikon Pohon -->
+                <div class="flex items-center">
+                    <button id="btn-back-tree" onclick="exitFocusMode()" class="hidden glass hover:bg-sky-500/20 text-sky-100 text-xs font-bold px-3.5 rounded-full flex items-center gap-1.5 transition min-h-[44px] shadow-lg">
+                        <i data-lucide="arrow-left" class="w-4 h-4 text-sky-300"></i>
+                        <span>Kembali ke Pohon</span>
+                    </button>
+                    <div id="badge-level-zero" class="glass px-3 py-1.5 rounded-full flex items-center gap-1.5 text-[11px] font-semibold text-sky-200/90 min-h-[36px]">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-300"></i>
+                        <span>Pohon Impian</span>
+                    </div>
+                </div>
+
+                <!-- Kanan: Upload Background, Export JSON, Import JSON -->
+                <div class="flex items-center gap-1.5">
+                    <!-- Upload Background Kustom -->
+                    <label class="glass hover:bg-sky-500/20 text-sky-200 rounded-full w-11 h-11 flex items-center justify-center cursor-pointer transition shadow-lg" title="Upload gambar pohon sendiri (phono.jpg)">
+                        <i data-lucide="image" class="w-4 h-4 text-cyan-300"></i>
+                        <input type="file" accept="image/*" class="hidden" onchange="handleCustomBgUpload(event)">
+                    </label>
+                    <!-- Tombol Hapus Background Kustom (hanya muncul jika ada bg kustom) -->
+                    <button id="btn-remove-bg" onclick="removeCustomBg()" class="hidden glass hover:bg-rose-500/25 text-rose-300 rounded-full w-11 h-11 items-center justify-center transition shadow-lg" title="Kembalikan Pohon Bawaan">
+                        <i data-lucide="image-off" class="w-4 h-4"></i>
+                    </button>
+                    <!-- Export JSON -->
+                    <button onclick="exportData()" class="glass hover:bg-emerald-500/20 text-emerald-300 rounded-full w-11 h-11 flex items-center justify-center transition shadow-lg" title="Export Backup JSON">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                    </button>
+                    <!-- Import JSON -->
+                    <label class="glass hover:bg-amber-500/20 text-amber-300 rounded-full w-11 h-11 flex items-center justify-center cursor-pointer transition shadow-lg" title="Import Backup JSON">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        <input type="file" accept=".json" class="hidden" onchange="importData(event)">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Judul Utama (Mode Overview / Level 0) -->
+            <div id="header-overview" class="text-center mt-0.5 transition-all duration-300">
+                <h1 class="text-2xl sm:text-[28px] font-extrabold tracking-[0.12em] text-white title-glow leading-tight">
+                    MASTER PLAN <span class="text-cyan-300">2027</span>
+                </h1>
+                <div class="mt-1.5 inline-flex items-center gap-2.5 px-3.5 py-1 rounded-full glass border-cyan-400/25">
+                    <div class="w-20 h-1.5 bg-slate-800/90 rounded-full overflow-hidden">
+                        <div id="total-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 via-sky-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <span id="total-progress-text" class="text-[11px] font-bold text-cyan-200 tracking-wide">0/64 Tercapai</span>
+                </div>
+            </div>
+
+            <!-- Sub-judul Pertanyaan Asli (Muncul di Mode Fokus Cabang Tingkat 1) -->
+            <div id="header-focus" class="hidden text-center mt-1 max-w-sm px-2 transition-all duration-300">
+                <span id="focus-branch-badge" class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full mb-1">
+                    Cabang
+                </span>
+                <h2 id="focus-branch-question" class="text-base sm:text-lg font-extrabold text-white leading-snug title-glow">
+                    Pertanyaan asli cabang?
+                </h2>
+                <p id="focus-branch-progress" class="text-[11px] font-semibold text-sky-200/80 mt-1">
+                    Ketuk bola kaca untuk mengisi resolusi &amp; foto
+                </p>
+            </div>
+        </header>
+
+        <!-- 4. AREA INTERAKTIF KANOPI POHON (PIN CABANG 1 & LENTERA 2) -->
+        <main id="tree-interactive-area" class="relative z-20 flex-1 w-full">
+            <!-- Container untuk 8 Pin Cabang Tingkat 1 -->
+            <div id="level1-pins-container" class="absolute inset-0"></div>
+
+            <!-- Container untuk 8 Lentera Menggantung Cabang Tingkat 2 -->
+            <div id="level2-orbs-container" class="absolute inset-0 pointer-events-none"></div>
+        </main>
+
+        <!-- 5. FOOTER PETUNJUK SINGKAT -->
+        <footer class="relative z-20 pb-safe pt-2 px-4 text-center pointer-events-none">
+            <p id="footer-hint" class="inline-block px-3.5 py-1.5 rounded-full bg-[#02060c]/65 border border-sky-400/15 text-[11px] text-sky-200/75 backdrop-blur-xs">
+                Ketuk salah satu dahan untuk membuka 8 lentera impian
+            </p>
+        </footer>
+    </div>
+
+    <!-- ==================== BOTTOM SHEET EDITOR (HP) / MODAL (DESKTOP) ==================== -->
+    <div id="editor-backdrop" onclick="closeEditor()" class="fixed inset-0 bg-black/70 backdrop-blur-[3px] z-40 hidden opacity-0 transition-opacity duration-300"></div>
+
+    <aside id="editor-sheet" class="fixed bottom-0 left-0 right-0 md:bottom-auto md:top-1/2 md:left-1/2 md:right-auto md:w-[420px] max-h-[90vh] z-50 glass rounded-t-3xl md:rounded-3xl border border-cyan-400/25 flex flex-col shadow-[0_20px_70px_rgba(0,0,0,0.85)] transition-all duration-300 sheet-closed bg-[#061320]/95">
+        <!-- Mobile drag handle -->
+        <div class="md:hidden w-full flex justify-center pt-3 pb-1 shrink-0" onclick="closeEditor()">
+            <div class="w-11 h-1.5 rounded-full bg-slate-600/80"></div>
+        </div>
+
+        <!-- Sheet Header -->
+        <div class="px-5 py-3 border-b border-sky-400/15 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span id="editor-color-dot" class="w-3.5 h-3.5 rounded-full shrink-0"></span>
+                <div class="min-w-0">
+                    <p id="editor-branch-label" class="text-[11px] font-bold uppercase tracking-wider text-sky-300 truncate">Cabang</p>
+                    <h3 class="text-sm font-bold text-white truncate">Isi Bola Foto &amp; Target</h3>
+                </div>
+            </div>
+            <button onclick="closeEditor()" class="w-11 h-11 rounded-full hover:bg-slate-800/80 text-slate-300 hover:text-white flex items-center justify-center transition" aria-label="Tutup">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Sheet Body -->
+        <div class="flex-1 overflow-y-auto p-5 space-y-4">
+            <!-- Preview Foto Besar & Tombol Upload -->
+            <div class="flex flex-col items-center gap-3">
+                <div id="editor-orb-preview" class="relative w-32 h-32 rounded-full overflow-hidden border-2 border-cyan-400/40 bg-slate-900/90 flex items-center justify-center shadow-lg">
+                    <img id="editor-photo-img" src="" alt="Preview Foto" class="hidden w-full h-full object-cover">
+                    <div id="editor-photo-placeholder" class="flex flex-col items-center text-slate-400">
+                        <i data-lucide="image-plus" class="w-8 h-8 mb-1 text-cyan-300/80"></i>
+                        <span class="text-[10px] font-medium">Belum ada foto</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap justify-center">
+                    <label class="px-4 py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition min-h-[44px]">
+                        <i data-lucide="camera" class="w-4 h-4"></i>
+                        <span>Pilih / Ambil Foto</span>
+                        <input type="file" id="editor-file-input" accept="image/*" class="hidden" onchange="handleOrbPhotoUpload(event)">
+                    </label>
+                    <button id="btn-remove-photo" type="button" onclick="removeOrbPhoto()" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-300 text-xs font-bold items-center gap-1.5 transition min-h-[44px]">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span>Hapus</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Toggle Besar: Tandai Tercapai -->
+            <button type="button" id="btn-toggle-completed" onclick="toggleEditorCompleted()" class="w-full p-3.5 rounded-2xl border flex items-center justify-between transition min-h-[58px] bg-slate-900/70 border-slate-700/70">
+                <div class="flex items-center gap-3 text-left">
+                    <div id="completed-icon-wrap" class="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center text-slate-400 transition">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <p id="completed-title-text" class="text-sm font-bold text-white">Tandai Tercapai</p>
+                        <p id="completed-sub-text" class="text-[11px] text-slate-400">Ketuk untuk menyalakan cahaya bola foto</p>
+                    </div>
+                </div>
+                <div id="completed-switch-pill" class="w-12 h-7 rounded-full bg-slate-700 p-1 transition flex items-center">
+                    <div id="completed-switch-knob" class="w-5 h-5 rounded-full bg-white shadow transition-transform translate-x-0"></div>
+                </div>
+            </button>
+
+            <!-- Input Judul Singkat -->
+            <div>
+                <label for="editor-title" class="block text-xs font-bold text-sky-200 mb-1.5">Judul Singkat</label>
+                <input type="text" id="editor-title" placeholder="Contoh: Liburan ke Jepang, Lulus S2, Tabungan 50jt..." class="w-full px-4 py-3 rounded-xl bg-slate-950/75 border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400/50 focus:border-cyan-400 min-h-[46px]">
+            </div>
+
+            <!-- Textarea Catatan / Detail Target -->
+            <div>
+                <label for="editor-notes" class="block text-xs font-bold text-sky-200 mb-1.5">Catatan / Detail Target</label>
+                <textarea id="editor-notes" rows="3" placeholder="Tuliskan langkah kecil, alasan, atau kapan target ini ingin terwujud..." class="w-full px-4 py-3 rounded-xl bg-slate-950/75 border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400/50 focus:border-cyan-400 resize-none leading-relaxed"></textarea>
+            </div>
+        </div>
+
+        <!-- Sheet Footer -->
+        <div class="px-5 pt-3 pb-safe border-t border-sky-400/15 flex items-center justify-between gap-2 bg-[#040f1a]/95 rounded-b-none md:rounded-b-3xl shrink-0">
+            <button type="button" onclick="clearCurrentOrb()" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-300 hover:bg-rose-500/15 transition min-h-[44px]">
+                Kosongkan
+            </button>
+            <button type="button" onclick="saveAndCloseEditor()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-400 hover:to-sky-400 text-[#02060c] shadow-lg shadow-cyan-500/30 transition flex items-center gap-1.5 min-h-[44px]">
+                <i data-lucide="check" class="w-4 h-4"></i>
+                <span>Simpan &amp; Tutup</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 -translate-y-2 transition-all duration-300">
+        <div class="glass px-4 py-2.5 rounded-full text-xs font-semibold text-white shadow-2xl flex items-center gap-2 whitespace-nowrap border-cyan-400/35">
+            <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toast-msg">Tersimpan</span>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'master_plan_2027_pohon_impian_v1';
+        const CUSTOM_BG_KEY = 'master_plan_2027_custom_bg_v1';
+
+        // 8 Cabang Utama (Tingkat 1) dengan posisi melingkar organik di sekeliling kanopi daun bercahaya
+        const DEFAULT_BRANCHES = [
+            { id: 'b1', label: 'Target Utama', question: 'Apa yang beneran mau dicapai?', color: '#a855f7', x: 50, y: 12 },
+            { id: 'b2', label: 'Skill Baru', question: 'Skill apa yang harus diasah?', color: '#38bdf8', x: 80, y: 23 },
+            { id: 'b3', label: 'Kebiasaan Baik', question: 'Kebiasaan apa yang bikin naik level?', color: '#2dd4bf', x: 84, y: 42 },
+            { id: 'b4', label: 'Kurangi', question: 'Apa yang harus dikurangin?', color: '#fb7185', x: 74, y: 58 },
+            { id: 'b5', label: 'Pengalaman', question: 'Pengalaman apa yang mau dirasain?', color: '#fbbf24', x: 26, y: 58 },
+            { id: 'b6', label: 'Finansial', question: 'Target duit berapa yang mau ditembus?', color: '#34d399', x: 16, y: 42 },
+            { id: 'b7', label: 'Relasi', question: 'Hubungan mana yang harus dijaga?', color: '#f472b6', x: 20, y: 23 },
+            { id: 'b8', label: 'Kebanggaan', question: 'Apa yang bikin kita bangga?', color: '#818cf8', x: 50, y: 66 }
+        ];
+
+        // Konfigurasi 8 Lentera Menggantung Bertingkat (jarak horizontal & vertikal seimbang, bebas tumpang tindih)
+        const HANGING_LANTERNS = [
+            { x: 13, len: 74,  baseSize: 52, dur: 5.4, delay: 0.6 },
+            { x: 25, len: 192, baseSize: 56, dur: 6.1, delay: 0.6 },
+            { x: 37, len: 68,  baseSize: 54, dur: 4.8, delay: 0.6 },
+            { x: 47, len: 152, baseSize: 60, dur: 5.8, delay: 0.6 },
+            { x: 60, len: 78,  baseSize: 54, dur: 5.1, delay: 0.6 },
+            { x: 73, len: 196, baseSize: 56, dur: 6.3, delay: 0.6 },
+            { x: 86, len: 92,  baseSize: 52, dur: 4.9, delay: 0.6 },
+            { x: 52, len: 238, baseSize: 58, dur: 5.6, delay: 0.6 },
+        ];
+
+        function createInitialData() {
+            return DEFAULT_BRANCHES.map(b => ({
+                ...b,
+                subs: Array.from({ length: 8 }, (_, idx) => ({
+                    id: `${b.id}_s${idx + 1}`,
+                    index: idx + 1,
+                    title: '',
+                    notes: '',
+                    image: '',
+                    completed: false
+                }))
+            }));
+        }
+
+        let appData = loadAppData();
+        let activeBranchId = null; // null = Level 0 (Pohon Utama), id = Mode Fokus 8 Lentera
+        let editingBranchId = null;
+        let editingSubId = null;
+        let tempPhoto = '';
+        let tempCompleted = false;
+
+        function loadAppData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length === 8) return parsed;
+                }
+            } catch (e) {
+                console.warn('Gagal membaca localStorage:', e);
+            }
+            return createInitialData();
+        }
+
+        function saveAppData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (e) {
+                showToast('Memori browser penuh! Gunakan foto lebih kecil.', 'error');
+            }
+            updateGlobalProgress();
+        }
+
+        /* =====================================================================
+           VISUAL LANGIT MALAM: BINTANG & KANOPI DAUN CAHAYA SVG
+        ===================================================================== */
+        function generateStars() {
+            const container = document.getElementById('stars-container');
+            container.innerHTML = '';
+            for (let i = 0; i < 65; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const size = Math.random() * 2.2 + 0.8;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.top = `${Math.random() * 68}%`;
+                star.style.setProperty('--dur', `${2.5 + Math.random() * 4.5}s`);
+                star.style.setProperty('--delay', `${Math.random() * 4}s`);
+                container.appendChild(star);
+            }
+        }
+
+        function generateTreeCanopy() {
+            const group = document.getElementById('tree-canopy-dots');
+            const colors = ['#bae6fd', '#67e8f9', '#38bdf8', '#22d3ee', '#e0f2fe'];
+            let html = '';
+
+            for (let i = 0; i < 190; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const rNorm = Math.pow(Math.random(), 0.58);
+                const cx = 200 + Math.cos(angle) * rNorm * 132;
+                const cy = 315 + Math.sin(angle) * rNorm * 92;
+                const r = 1.6 + Math.random() * 4.8;
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const opacity = (0.28 + Math.random() * 0.68).toFixed(2);
+                html += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${color}" opacity="${opacity}" />`;
+            }
+            group.innerHTML = html;
+        }
+
+        /* =====================================================================
+           CUSTOM BACKGROUND (UPLOAD PHONO.JPG / FOTO SENDIRI)
+        ===================================================================== */
+        function loadCustomBg() {
+            try {
+                const bg = localStorage.getItem(CUSTOM_BG_KEY);
+                if (bg) applyCustomBg(bg);
+            } catch (e) {}
+        }
+
+        function applyCustomBg(dataUrl) {
+            const layer = document.getElementById('custom-bg-layer');
+            const defaultBg = document.getElementById('default-tree-bg');
+            const removeBtn = document.getElementById('btn-remove-bg');
+            layer.style.backgroundImage = `url('${dataUrl}')`;
+            layer.classList.remove('hidden');
+            defaultBg.classList.add('hidden');
+            removeBtn.classList.remove('hidden');
+            removeBtn.classList.add('flex');
+        }
+
+        function handleCustomBgUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            compressImage(file, 1080, 0.82, (dataUrl) => {
+                try {
+                    localStorage.setItem(CUSTOM_BG_KEY, dataUrl);
+                    applyCustomBg(dataUrl);
+                    showToast('Background pohon berhasil dipasang!');
+                } catch (e) {
+                    showToast('Ukuran gambar terlalu besar untuk disimpan', 'error');
+                }
+            });
+            event.target.value = '';
+        }
+
+        function removeCustomBg() {
+            localStorage.removeItem(CUSTOM_BG_KEY);
+            document.getElementById('custom-bg-layer').classList.add('hidden');
+            document.getElementById('default-tree-bg').classList.remove('hidden');
+            const removeBtn = document.getElementById('btn-remove-bg');
+            removeBtn.classList.add('hidden');
+            removeBtn.classList.remove('flex');
+            showToast('Kembali ke pohon malam bawaan');
+        }
+
+        /* =====================================================================
+           PROGRESS & RENDERING
+        ===================================================================== */
+        function getBranchCompleted(branch) {
+            return branch.subs.filter(s => s.completed).length;
+        }
+
+        function updateGlobalProgress() {
+            let totalDone = 0;
+            appData.forEach(b => { totalDone += getBranchCompleted(b); });
+            const pct = Math.round((totalDone / 64) * 100);
+            document.getElementById('total-progress-bar').style.width = `${pct}%`;
+            document.getElementById('total-progress-text').textContent = `${totalDone}/64 Tercapai`;
+        }
+
+        function renderLevel1Pins() {
+            const container = document.getElementById('level1-pins-container');
+            container.innerHTML = '';
+
+            appData.forEach(branch => {
+                const done = getBranchCompleted(branch);
+                const intensity = 0.25 + (done / 8) * 0.75;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `branch-pin glass rounded-2xl px-3 py-2 flex items-center gap-2 text-left min-h-[46px] max-w-[44%] ${activeBranchId ? 'hidden-pin' : ''}`;
+                btn.style.left = `${branch.x}%`;
+                btn.style.top = `${branch.y}%`;
+                btn.style.borderColor = `${branch.color}${done > 0 ? 'cc' : '66'}`;
+                btn.style.boxShadow = `0 0 ${12 + done * 3.5}px ${branch.color}${Math.round(intensity * 130).toString(16).padStart(2, '0')}`;
+                btn.onclick = () => enterFocusMode(branch.id);
+
+                btn.innerHTML = `
+                    <span class="w-3 h-3 rounded-full shrink-0" style="background:${branch.color}; box-shadow: 0 0 ${8 + done * 2}px ${branch.color}"></span>
+                    <div class="flex flex-col leading-tight min-w-0">
+                        <span class="text-[11px] sm:text-xs font-bold text-white truncate">${branch.label}</span>
+                        <span class="text-[10px] font-semibold" style="color:${branch.color}">${done}/8</span>
+                    </div>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function enterFocusMode(branchId) {
+            activeBranchId = branchId;
+            const branch = appData.find(b => b.id === branchId);
+            if (!branch) return;
+
+            // Kamera Zoom-In & Pan menuju koordinat cabang (selesai mulus dalam 0.55s)
+            const rig = document.getElementById('bg-camera-rig');
+            rig.style.transformOrigin = `${branch.x}% ${branch.y}%`;
+            rig.style.transform = 'scale(1.75) translateZ(0)';
+            rig.classList.add('zoomed');
+
+            // Mood Tint Overlay mengikuti warna cabang
+            const mood = document.getElementById('mood-overlay');
+            mood.style.background = `radial-gradient(circle at 50% 42%, ${branch.color}33 0%, rgba(2, 6, 12, 0.72) 72%, rgba(2, 6, 12, 0.9) 100%)`;
+            mood.classList.add('active');
+
+            // Update header
+            document.getElementById('header-overview').classList.add('hidden');
+            document.getElementById('badge-level-zero').classList.add('hidden');
+            document.getElementById('btn-back-tree').classList.remove('hidden');
+
+            const focusHeader = document.getElementById('header-focus');
+            focusHeader.classList.remove('hidden');
+            const badge = document.getElementById('focus-branch-badge');
+            badge.textContent = branch.label;
+            badge.style.backgroundColor = `${branch.color}25`;
+            badge.style.color = branch.color;
+            badge.style.border = `1px solid ${branch.color}66`;
+
+            document.getElementById('focus-branch-question').textContent = branch.question;
+            document.getElementById('focus-branch-progress').textContent = `${getBranchCompleted(branch)}/8 Tercapai • Ketuk bola foto untuk edit`;
+            document.getElementById('footer-hint').textContent = 'Ketuk bola foto untuk isi gambar, catatan, & tandai tercapai';
+
+            // Sembunyikan 8 pin
+            document.querySelectorAll('.branch-pin').forEach(p => p.classList.add('hidden-pin'));
+
+            // Render 8 lentera menggantung serentak
+            renderLevel2Orbs(branch);
+        }
+
+        function exitFocusMode() {
+            activeBranchId = null;
+
+            // Kembalikan kamera zoom & mood overlay
+            const rig = document.getElementById('bg-camera-rig');
+            rig.style.transform = 'scale(1) translateZ(0)';
+            rig.style.transformOrigin = 'center center';
+            rig.classList.remove('zoomed');
+            document.getElementById('mood-overlay').classList.remove('active');
+
+            // Kembalikan header
+            document.getElementById('header-overview').classList.remove('hidden');
+            document.getElementById('badge-level-zero').classList.remove('hidden');
+            document.getElementById('btn-back-tree').classList.add('hidden');
+            document.getElementById('header-focus').classList.add('hidden');
+            document.getElementById('footer-hint').textContent = 'Ketuk salah satu dahan untuk membuka 8 lentera impian';
+
+            // Sembunyikan lentera gantung
+            document.querySelectorAll('.lantern-mount').forEach(m => m.classList.remove('visible'));
+
+            // Render ulang pin agar cahaya & angkanya ter-update
+            renderLevel1Pins();
+        }
+
+        function renderLevel2Orbs(branch) {
+            const container = document.getElementById('level2-orbs-container');
+            container.innerHTML = '';
+
+            branch.subs.forEach((sub, idx) => {
+                const cfg = HANGING_LANTERNS[idx];
+                const hasContent = sub.title.trim() !== '' || sub.notes.trim() !== '' || sub.image !== '';
+
+                // Ukuran bola natural bervariasi berdasarkan status
+                let size = cfg.baseSize;
+                if (sub.completed) size += 8;
+                else if (!hasContent) size -= 10;
+
+                const displayTitle = sub.title.trim() || `Target #${sub.index}`;
+
+                // Wadah LUAR: posisi, scale & fade masuk serentak
+                const mount = document.createElement('div');
+                mount.className = 'lantern-mount';
+                mount.style.left = `${cfg.x}%`;
+
+                // Wadah DALAM: khusus ayunan lembut tali (animation-delay 0.6s agar zoom-in selesai dulu)
+                const swayBtn = document.createElement('button');
+                swayBtn.type = 'button';
+                swayBtn.className = 'lantern-sway';
+                swayBtn.setAttribute('aria-label', displayTitle);
+                swayBtn.style.setProperty('--sway-dur', `${cfg.dur}s`);
+                swayBtn.style.setProperty('--sway-delay', `${cfg.delay}s`);
+                swayBtn.onclick = () => openEditor(branch.id, sub.id);
+
+                // Tali gantung menyala jika bola di ujungnya tercapai
+                const stringColor = sub.completed ? branch.color : (hasContent ? `${branch.color}88` : 'rgba(148, 163, 184, 0.38)');
+                const stringGlow = sub.completed ? `box-shadow: 0 0 8px ${branch.color};` : '';
+
+                let circleClass = 'orb-circle rounded-full flex items-center justify-center overflow-hidden shrink-0';
+                let circleStyle = `width:${size}px; height:${size}px; --orb-color:${branch.color}; --orb-color-soft:${branch.color}88;`;
+                let circleInner = '';
+
+                if (sub.completed) {
+                    // STATUS 3: Tercapai -> berwarna penuh + glow
+                    circleClass += ' orb-completed';
+                    circleStyle += ` border:2.5px solid ${branch.color}; background:radial-gradient(circle, ${branch.color}44, #061420);`;
+                    circleInner = sub.image
+                        ? `<img src="${sub.image}" alt="" class="w-full h-full object-cover">`
+                        : `<span class="text-base font-extrabold text-white drop-shadow">${escapeHtml(sub.title.trim() ? sub.title.trim().slice(0, 2).toUpperCase() : '★')}</span>`;
+                } else if (hasContent) {
+                    // STATUS 2: Terisi, belum tercapai -> grayscale redup
+                    circleStyle += ' border:1.5px solid rgba(203, 213, 225, 0.5); background:rgba(15, 23, 42, 0.8); filter:grayscale(100%) brightness(0.75);';
+                    circleInner = sub.image
+                        ? `<img src="${sub.image}" alt="" class="w-full h-full object-cover">`
+                        : `<span class="text-xs font-bold text-slate-200">${escapeHtml(sub.title.trim() ? sub.title.trim().slice(0, 2).toUpperCase() : `#${sub.index}`)}</span>`;
+                } else {
+                    // STATUS 1: Kosong -> bola kaca buram gelap kecil dengan ikon '+'
+                    circleStyle += ' border:1.5px dashed rgba(148, 163, 184, 0.48); background:rgba(6, 18, 30, 0.58); backdrop-filter:blur(8px);';
+                    circleInner = `<i data-lucide="plus" class="w-5 h-5 text-sky-200/65"></i>`;
+                }
+
+                const labelStyle = sub.completed
+                    ? `border-color:${branch.color}99; color:#ffffff; box-shadow:0 0 10px ${branch.color}44;`
+                    : (hasContent ? '' : 'color:#94a3b8; opacity:0.85;');
+
+                swayBtn.innerHTML = `
+                    <div class="lantern-string" style="height:${cfg.len}px; --string-color:${stringColor}; ${stringGlow}"></div>
+                    <div class="${circleClass}" style="${circleStyle}">
+                        ${circleInner}
+                    </div>
+                    <span class="orb-label-pill" style="${labelStyle}">${escapeHtml(displayTitle)}</span>
+                `;
+
+                mount.appendChild(swayBtn);
+                container.appendChild(mount);
+            });
+
+            lucide.createIcons();
+
+            // Picu kemunculan serentak pada frame berikutnya (tanpa stagger delay)
+            requestAnimationFrame(() => {
+                document.querySelectorAll('.lantern-mount').forEach(m => m.classList.add('visible'));
+            });
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        /* =====================================================================
+           BOTTOM SHEET EDITOR (SAAT BOLA FOTO DIKLIK)
+        ===================================================================== */
+        function openEditor(branchId, subId) {
+            const branch = appData.find(b => b.id === branchId);
+            const sub = branch?.subs.find(s => s.id === subId);
+            if (!branch || !sub) return;
+
+            editingBranchId = branchId;
+            editingSubId = subId;
+            tempPhoto = sub.image || '';
+            tempCompleted = !!sub.completed;
+
+            document.getElementById('editor-color-dot').style.backgroundColor = branch.color;
+            document.getElementById('editor-branch-label').textContent = `${branch.label} • Bola #${sub.index}`;
+            document.getElementById('editor-title').value = sub.title || '';
+            document.getElementById('editor-notes').value = sub.notes || '';
+
+            syncEditorPhotoUI();
+            syncEditorCompletedUI(branch.color);
+
+            const backdrop = document.getElementById('editor-backdrop');
+            const sheet = document.getElementById('editor-sheet');
+            backdrop.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                sheet.classList.remove('sheet-closed');
+                sheet.classList.add('sheet-open');
+            });
+        }
+
+        function closeEditor() {
+            const backdrop = document.getElementById('editor-backdrop');
+            const sheet = document.getElementById('editor-sheet');
+            backdrop.classList.add('opacity-0');
+            sheet.classList.remove('sheet-open');
+            sheet.classList.add('sheet-closed');
+            setTimeout(() => backdrop.classList.add('hidden'), 280);
+        }
+
+        function syncEditorPhotoUI() {
+            const img = document.getElementById('editor-photo-img');
+            const ph = document.getElementById('editor-photo-placeholder');
+            const rmBtn = document.getElementById('btn-remove-photo');
+            if (tempPhoto) {
+                img.src = tempPhoto;
+                img.classList.remove('hidden');
+                ph.classList.add('hidden');
+                rmBtn.classList.remove('hidden');
+                rmBtn.classList.add('flex');
+            } else {
+                img.src = '';
+                img.classList.add('hidden');
+                ph.classList.remove('hidden');
+                rmBtn.classList.add('hidden');
+                rmBtn.classList.remove('flex');
+            }
+        }
+
+        function syncEditorCompletedUI(color) {
+            const btn = document.getElementById('btn-toggle-completed');
+            const iconWrap = document.getElementById('completed-icon-wrap');
+            const titleText = document.getElementById('completed-title-text');
+            const subText = document.getElementById('completed-sub-text');
+            const pill = document.getElementById('completed-switch-pill');
+            const knob = document.getElementById('completed-switch-knob');
+            const preview = document.getElementById('editor-orb-preview');
+
+            if (tempCompleted) {
+                btn.style.borderColor = color;
+                btn.style.backgroundColor = `${color}18`;
+                iconWrap.style.backgroundColor = `${color}30`;
+                iconWrap.style.color = color;
+                titleText.textContent = 'Sudah Tercapai!';
+                subText.textContent = 'Cahaya bola foto sedang menyala terang';
+                pill.style.backgroundColor = color;
+                knob.style.transform = 'translateX(20px)';
+                preview.style.borderColor = color;
+                preview.style.boxShadow = `0 0 28px ${color}88`;
+            } else {
+                btn.style.borderColor = 'rgba(51, 65, 85, 0.7)';
+                btn.style.backgroundColor = 'rgba(15, 23, 42, 0.7)';
+                iconWrap.style.backgroundColor = 'rgba(30, 41, 59, 1)';
+                iconWrap.style.color = '#94a3b8';
+                titleText.textContent = 'Tandai Tercapai';
+                subText.textContent = 'Ketuk untuk menyalakan cahaya bola foto';
+                pill.style.backgroundColor = '#334155';
+                knob.style.transform = 'translateX(0)';
+                preview.style.borderColor = 'rgba(56, 189, 248, 0.35)';
+                preview.style.boxShadow = 'none';
+            }
+        }
+
+        function toggleEditorCompleted() {
+            tempCompleted = !tempCompleted;
+            const branch = appData.find(b => b.id === editingBranchId);
+            if (!branch) return;
+
+            syncEditorCompletedUI(branch.color);
+
+            const sub = branch.subs.find(s => s.id === editingSubId);
+            if (sub) {
+                sub.completed = tempCompleted;
+                sub.image = tempPhoto;
+                sub.title = document.getElementById('editor-title').value.trim();
+                saveAppData();
+                renderLevel2Orbs(branch);
+                document.getElementById('focus-branch-progress').textContent = `${getBranchCompleted(branch)}/8 Tercapai • Ketuk bola foto untuk edit`;
+            }
+        }
+
+        function compressImage(file, maxDim, quality, callback) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    let w = img.width, h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                        else { w = Math.round(w * maxDim / h); h = maxDim; }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    callback(canvas.toDataURL('image/jpeg', quality));
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleOrbPhotoUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            compressImage(file, 600, 0.78, (dataUrl) => {
+                tempPhoto = dataUrl;
+                syncEditorPhotoUI();
+            });
+            event.target.value = '';
+        }
+
+        function removeOrbPhoto() {
+            tempPhoto = '';
+            syncEditorPhotoUI();
+        }
+
+        function clearCurrentOrb() {
+            document.getElementById('editor-title').value = '';
+            document.getElementById('editor-notes').value = '';
+            tempPhoto = '';
+            tempCompleted = false;
+            const branch = appData.find(b => b.id === editingBranchId);
+            syncEditorPhotoUI();
+            if (branch) syncEditorCompletedUI(branch.color);
+        }
+
+        function saveAndCloseEditor() {
+            const branch = appData.find(b => b.id === editingBranchId);
+            const sub = branch?.subs.find(s => s.id === editingSubId);
+            if (!branch || !sub) return;
+
+            sub.title = document.getElementById('editor-title').value.trim();
+            sub.notes = document.getElementById('editor-notes').value.trim();
+            sub.image = tempPhoto;
+            sub.completed = tempCompleted;
+
+            saveAppData();
+            renderLevel2Orbs(branch);
+            document.getElementById('focus-branch-progress').textContent = `${getBranchCompleted(branch)}/8 Tercapai • Ketuk bola foto untuk edit`;
+            closeEditor();
+            showToast('Bola foto berhasil disimpan!');
+        }
+
+        /* =====================================================================
+           EXPORT / IMPORT JSON
+        ===================================================================== */
+        function exportData() {
+            const payload = {
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                branches: appData
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `master-plan-2027-pohon-impian-${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON berhasil diunduh');
+        }
+
+        function importData(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const branches = Array.isArray(parsed) ? parsed : parsed.branches;
+                    if (Array.isArray(branches) && branches.length === 8) {
+                        appData = branches;
+                        saveAppData();
+                        if (activeBranchId) {
+                            const b = appData.find(x => x.id === activeBranchId);
+                            if (b) renderLevel2Orbs(b);
+                        } else {
+                            renderLevel1Pins();
+                        }
+                        showToast('Data berhasil di-import!');
+                    } else {
+                        showToast('Format JSON tidak valid', 'error');
+                    }
+                } catch (err) {
+                    showToast('Gagal membaca file JSON', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        /* =====================================================================
+           TOAST NOTIFICATION
+        ===================================================================== */
+        let toastTimer = null;
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-msg').textContent = msg;
+            if (type === 'error') {
+                icon.setAttribute('data-lucide', 'alert-circle');
+                icon.className = 'w-4 h-4 text-rose-400';
+            } else {
+                icon.setAttribute('data-lucide', 'check-circle-2');
+                icon.className = 'w-4 h-4 text-emerald-400';
+            }
+            lucide.createIcons();
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+            }, 2500);
+        }
+
+        /* =====================================================================
+           INIT
+        ===================================================================== */
+        window.addEventListener('DOMContentLoaded', () => {
+            generateStars();
+            generateTreeCanopy();
+            loadCustomBg();
+            updateGlobalProgress();
+            renderLevel1Pins();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
